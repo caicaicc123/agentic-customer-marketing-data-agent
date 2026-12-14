@@ -1,0 +1,478 @@
+tables:
+  - name: dim_product
+    role: dim
+    description: 证券产品属性维表。记录产品名称、产品代码、市场及一二级分类；同一产品名称可能对应 A股、沪港通、深港通、债券等不同产品，按名称检索时应结合产品类型。
+    columns:
+      - name: prdt_id
+        role: primary_key
+        description: 产品ID，关联持仓表和交易表的产品字段。
+        alias: [ 产品ID, 产品编号, prdt_id ]
+        sync: false
+      - name: prdt_name
+        role: dimension
+        description: 产品名称，可用于查询股票、基金、债券、理财等具体产品。
+        alias: [ 产品名称, 证券名称, 股票名称, 基金名称, 债券名称 ]
+        sync: true
+        sync_limit: 400000
+      - name: sor_prdt_id
+        role: dimension
+        description: 产品代码，例如股票代码。
+        alias: [ 产品代码, 证券代码, 股票代码, 代码 ]
+        sync: false
+      - name: market_id
+        role: dimension
+        description: 市场编码。
+        alias: [ 市场编码, 市场ID ]
+        sync: false
+      - name: prdt_type_id
+        role: dimension
+        description: 产品二级分类编码。
+        alias: [ 产品二级分类编码, 产品类型编码 ]
+        sync: false
+      - name: prdt_type_name
+        role: dimension
+        description: 产品二级分类名称，例如 A股、沪港通、深港通、科创板、开放式基金。
+        alias: [ 产品类型, 二级分类, 证券类型, 产品二级分类 ]
+        sync: true
+      - name: up_prdt_type_id
+        role: dimension
+        description: 产品一级分类编码。
+        alias: [ 产品一级分类编码, 大类编码 ]
+        sync: false
+      - name: up_prdt_type_name
+        role: dimension
+        description: 产品一级分类名称，例如股票、债券、开放式基金、理财产品。
+        alias: [ 产品大类, 一级分类, 产品类别 ]
+        sync: true
+
+  - name: dim_public
+    role: dim
+    description: 标准化编码字典。客户等级、账户状态、性别、学历、职业等编码均需按 code_type_id 过滤后使用 describe 翻译。
+    columns:
+      - name: code
+        role: primary_key
+        description: 标准字典码；联表时必须同时匹配 code_type_id。
+        alias: [ 字典码, 编码值 ]
+        sync: false
+      - name: code_type_id
+        role: foreign_key
+        description: 字典码类型。100=客户等级，200=账户状态，400=风险等级，500=性别，600=学历，700=职业。
+        alias: [ 字典类型, 编码类型, 码表类型 ]
+        sync: false
+      - name: describe
+        role: dimension
+        description: 字典编码对应的中文描述，例如紫金理财钻石卡客户、正常、男、学士。
+        alias: [ 字典描述, 编码含义, 中文名称 ]
+        sync: true
+
+  - name: dim_branch
+    role: dim
+    description: 营业部及所属分公司维度快照。org_id 是营业部，up_org_id/up_org_name 是上级机构。
+    columns:
+      - name: data_dt
+        role: primary_key
+        description: 营业部维度快照日期，格式yyyyMMdd。
+        alias: [ 快照日期, 日期 ]
+        sync: false
+      - name: org_id
+        role: primary_key
+        description: 营业部ID，关联客户信息表的所属营业部字段。
+        alias: [ 营业部ID, 营业部编号, 机构ID ]
+        sync: false
+      - name: org_name
+        role: dimension
+        description: 营业部名称。
+        alias: [ 营业部名称, 营业部, 机构名称 ]
+        sync: true
+      - name: up_org_id
+        role: foreign_key
+        description: 上级营业部或分公司ID。
+        alias: [ 分公司ID, 上级机构ID ]
+        sync: false
+      - name: up_org_name
+        role: dimension
+        description: 上级营业部或分公司名称。
+        alias: [ 分公司, 分公司名称, 上级机构 ]
+        sync: true
+
+  - name: ads_cust_info_d
+    role: fact
+    description: 客户信息日快照。当前数据的客户快照日期为20260531；编码字段需关联 dim_public，营业部需关联 dim_branch。
+    columns:
+      - name: data_dt
+        role: primary_key
+        description: 客户信息快照日期，格式yyyyMMdd。
+        alias: [ 快照日期, 日期, 客户日期 ]
+        sync: false
+      - name: pty_id
+        role: primary_key
+        description: 客户号，关联资产、持仓、交易和资金流水表。
+        alias: [ 客户号, 客户ID, 客户编号, 投资者ID ]
+        sync: false
+      - name: sor_pty_id
+        role: dimension
+        description: 经纪客户号。
+        alias: [ 经纪客户号, 证券账户号, 客户账号 ]
+        sync: false
+      - name: cust_lvl_cd
+        role: foreign_key
+        description: 客户等级代码。翻译时关联 dim_public：code=cust_lvl_cd 且 code_type_id='100'。
+        alias: [ 客户等级代码, 客户等级, 卡等级, 会员等级 ]
+        sync: false
+      - name: cust_status
+        role: foreign_key
+        description: 账户状态代码。翻译时关联 dim_public：code=cust_status 且 code_type_id='200'。
+        alias: [ 账户状态代码, 客户状态, 账户状态 ]
+        sync: false
+      - name: cust_type
+        role: dimension
+        description: 客户类型。当前样本值为 P。
+        alias: [ 客户类型, 客户类别 ]
+        sync: false
+      - name: prov_name
+        role: dimension
+        description: 客户所在省份。
+        alias: [ 省份, 省, 客户省份 ]
+        sync: true
+      - name: city_name
+        role: dimension
+        description: 客户所在城市。
+        alias: [ 城市, 市, 客户城市 ]
+        sync: true
+      - name: birth_dt
+        role: dimension
+        description: 出生日期，格式yyyyMMdd。
+        alias: [ 出生日期, 生日 ]
+        sync: false
+      - name: cust_age
+        role: measure
+        description: 客户年龄，单位为岁。
+        alias: [ 年龄, 客户年龄 ]
+        sync: false
+      - name: name
+        role: dimension
+        description: 客户姓名，数据已脱敏；不要将姓名样例发送给外部模型或写入公开日志。
+        alias: [ 姓名, 客户姓名 ]
+        sync: false
+      - name: gender_cd
+        role: foreign_key
+        description: 性别代码。翻译时关联 dim_public：code=gender_cd 且 code_type_id='500'。
+        alias: [ 性别代码, 性别 ]
+        sync: false
+      - name: edu_cd
+        role: foreign_key
+        description: 学历代码。翻译时关联 dim_public：code=edu_cd 且 code_type_id='600'。
+        alias: [ 学历代码, 学历 ]
+        sync: false
+      - name: prof_cd
+        role: foreign_key
+        description: 职业类型代码。翻译时关联 dim_public：code=prof_cd 且 code_type_id='700'。
+        alias: [ 职业代码, 职业, 职业类型 ]
+        sync: false
+      - name: org_id
+        role: foreign_key
+        description: 所属营业部ID，关联 dim_branch.org_id。
+        alias: [ 营业部ID, 所属营业部, 机构ID ]
+        sync: false
+
+  - name: dws_cust_aset_d
+    role: fact
+    description: 客户资产日汇总。客户总资产=nm_tot_aset+fc_pur_aset；不要把nm_bal或fc_bal重复加入总资产。默认最新快照日期为20260331。
+    columns:
+      - name: data_dt
+        role: primary_key
+        description: 资产快照日期，格式yyyyMMdd。
+        alias: [ 资产日期, 日期, 快照日期 ]
+        sync: false
+      - name: pty_id
+        role: primary_key
+        description: 客户号。
+        alias: [ 客户号, 客户ID, 客户编号 ]
+        sync: false
+      - name: nm_tot_aset
+        role: measure
+        description: 普通账户总资产。
+        alias: [ 普通账户总资产, 普通资产, 总资产 ]
+        sync: false
+      - name: nm_bal
+        role: measure
+        description: 普通账户现金资产。
+        alias: [ 普通账户现金, 普通现金资产, 现金余额 ]
+        sync: false
+      - name: fc_pur_aset
+        role: measure
+        description: 信用账户净资产。
+        alias: [ 信用账户净资产, 信用资产, 融资融券净资产 ]
+        sync: false
+      - name: fc_bal
+        role: measure
+        description: 信用账户现金资产。
+        alias: [ 信用账户现金, 信用现金资产 ]
+        sync: false
+
+  - name: dwd_cust_hold_d
+    role: fact
+    description: 客户持有产品日事实。查询产品属性时按prdt_id关联dim_product；市值按mkt_val汇总。默认最新快照日期为20260331。
+    columns:
+      - name: data_dt
+        role: primary_key
+        description: 持仓日期，格式yyyyMMdd。
+        alias: [ 持仓日期, 日期, 快照日期 ]
+        sync: false
+      - name: pty_id
+        role: primary_key
+        description: 客户号。
+        alias: [ 客户号, 客户ID, 客户编号 ]
+        sync: false
+      - name: prdt_id
+        role: primary_key
+        description: 产品ID，关联 dim_product.prdt_id。
+        alias: [ 产品ID, 证券ID, 持仓产品 ]
+        sync: false
+      - name: sys_source
+        role: primary_key
+        description: 系统来源：nm=普通账户，fc=信用账户。
+        alias: [ 系统来源, 账户来源, 普通信用标志 ]
+        sync: true
+      - name: ccy
+        role: primary_key
+        description: 币种：0=人民币，1=美元，2=港币。
+        alias: [ 币种, 货币 ]
+        sync: true
+      - name: hold_cnt
+        role: measure
+        description: 持有份额或数量。
+        alias: [ 持仓数量, 持有数量, 持有份额 ]
+        sync: false
+      - name: mkt_val
+        role: measure
+        description: 持仓市值。
+        alias: [ 持仓市值, 市值, 持有市值 ]
+        sync: false
+
+  - name: dwd_cust_tran_d
+    role: fact
+    description: 客户证券买卖日事实。同一自然键下可能有多笔成交，不能按客户、日期和产品去重；交易额=buy_amt+sell_amt。
+    columns:
+      - name: data_dt
+        role: primary_key
+        description: 交易日期，格式yyyyMMdd。
+        alias: [ 交易日期, 成交日期, 日期 ]
+        sync: false
+      - name: pty_id
+        role: primary_key
+        description: 客户号。
+        alias: [ 客户号, 客户ID, 客户编号 ]
+        sync: false
+      - name: prdt_id
+        role: primary_key
+        description: 产品ID，关联 dim_product.prdt_id。
+        alias: [ 产品ID, 证券ID, 交易产品 ]
+        sync: false
+      - name: sys_source
+        role: primary_key
+        description: 系统来源：nm=普通账户，fc=信用账户。
+        alias: [ 系统来源, 账户来源, 普通信用标志 ]
+        sync: true
+      - name: ccy
+        role: primary_key
+        description: 币种：0=人民币，1=美元，2=港币。
+        alias: [ 币种, 货币 ]
+        sync: true
+      - name: buy_cnt
+        role: measure
+        description: 买入次数。
+        alias: [ 买入次数, 买入笔数 ]
+        sync: false
+      - name: buy_mnt
+        role: measure
+        description: 买入数量或份额。
+        alias: [ 买入数量, 买入份额 ]
+        sync: false
+      - name: buy_rake
+        role: measure
+        description: 买入佣金。
+        alias: [ 买入佣金, 买入手续费收入 ]
+        sync: false
+      - name: buy_amt
+        role: measure
+        description: 买入成交金额。
+        alias: [ 买入金额, 买入成交额 ]
+        sync: false
+      - name: buy_fare
+        role: measure
+        description: 买入费用。
+        alias: [ 买入费用, 买入规费 ]
+        sync: false
+      - name: sell_cnt
+        role: measure
+        description: 卖出次数。
+        alias: [ 卖出次数, 卖出笔数 ]
+        sync: false
+      - name: sell_mnt
+        role: measure
+        description: 卖出数量或份额。
+        alias: [ 卖出数量, 卖出份额 ]
+        sync: false
+      - name: sell_rake
+        role: measure
+        description: 卖出佣金。
+        alias: [ 卖出佣金, 卖出手续费收入 ]
+        sync: false
+      - name: sell_amt
+        role: measure
+        description: 卖出成交金额。
+        alias: [ 卖出金额, 卖出成交额 ]
+        sync: false
+      - name: sell_fare
+        role: measure
+        description: 卖出费用。
+        alias: [ 卖出费用, 卖出规费 ]
+        sync: false
+
+  - name: dws_cust_fin_d
+    role: fact
+    description: 客户资金流动日事实。资金转入合计=cash_in+tran_in+assign_in，资金转出合计=cash_out+tran_out+assign_out。
+    columns:
+      - name: data_dt
+        role: primary_key
+        description: 资金流日期，格式yyyyMMdd。
+        alias: [ 资金日期, 日期, 流水日期 ]
+        sync: false
+      - name: pty_id
+        role: primary_key
+        description: 客户号。
+        alias: [ 客户号, 客户ID, 客户编号 ]
+        sync: false
+      - name: sys_source
+        role: primary_key
+        description: 系统来源：nm=普通账户，fc=信用账户。
+        alias: [ 系统来源, 账户来源, 普通信用标志 ]
+        sync: true
+      - name: cash_in
+        role: measure
+        description: 现金转入。
+        alias: [ 现金转入, 入金 ]
+        sync: false
+      - name: cash_out
+        role: measure
+        description: 现金转出。
+        alias: [ 现金转出, 出金 ]
+        sync: false
+      - name: tran_in
+        role: measure
+        description: 证券转入、托管转入和转托转入金额合计。
+        alias: [ 证券转入, 托管转入, 转托转入 ]
+        sync: false
+      - name: tran_out
+        role: measure
+        description: 证券转出、托管转出和转托转出金额合计。
+        alias: [ 证券转出, 托管转出, 转托转出 ]
+        sync: false
+      - name: assign_in
+        role: measure
+        description: 指定转入。
+        alias: [ 指定转入 ]
+        sync: false
+      - name: assign_out
+        role: measure
+        description: 撤指定转出。
+        alias: [ 撤指定转出, 指定转出 ]
+        sync: false
+
+metrics:
+  - name: 客户总资产
+    description: AUM。指定 data_dt 下 sum(coalesce(nm_tot_aset,0)+coalesce(fc_pur_aset,0))。不要额外加 nm_bal 或 fc_bal。
+    relevant_columns:
+      - dws_cust_aset_d.nm_tot_aset
+      - dws_cust_aset_d.fc_pur_aset
+    alias: [ 总资产, 资产规模, AUM, 客户资产 ]
+
+  - name: 现金资产
+    description: 指定 data_dt 下 sum(coalesce(nm_bal,0)+coalesce(fc_bal,0))。
+    relevant_columns:
+      - dws_cust_aset_d.nm_bal
+      - dws_cust_aset_d.fc_bal
+    alias: [ 现金余额, 现金资产规模, 资金余额 ]
+
+  - name: 日均总资产
+    description: 先按客户和每天计算 nm_tot_aset+fc_pur_aset，再对明确统计期内的每日资产求平均。分母必须与日期范围一致；问答未明确缺失日期是否按0处理时，默认只对有资产快照的日期求平均。
+    relevant_columns:
+      - dws_cust_aset_d.data_dt
+      - dws_cust_aset_d.pty_id
+      - dws_cust_aset_d.nm_tot_aset
+      - dws_cust_aset_d.fc_pur_aset
+    alias: [ 平均资产, 日均资产, 日均AUM ]
+
+  - name: 持仓市值
+    description: 指定 data_dt 下 sum(mkt_val)，可按客户、产品、产品分类汇总。
+    relevant_columns:
+      - dwd_cust_hold_d.data_dt
+      - dwd_cust_hold_d.mkt_val
+    alias: [ 市值, 持有市值, 持仓规模 ]
+
+  - name: 证券交易额
+    description: 统计期内 sum(buy_amt+sell_amt)，即买入成交金额与卖出成交金额之和。
+    relevant_columns:
+      - dwd_cust_tran_d.buy_amt
+      - dwd_cust_tran_d.sell_amt
+    alias: [ 交易额, 交易量, 成交额, 成交量 ]
+
+  - name: 买入金额
+    description: 统计期内 sum(buy_amt)。
+    relevant_columns:
+      - dwd_cust_tran_d.buy_amt
+    alias: [ 买入额, 买入成交额 ]
+
+  - name: 卖出金额
+    description: 统计期内 sum(sell_amt)。
+    relevant_columns:
+      - dwd_cust_tran_d.sell_amt
+    alias: [ 卖出额, 卖出成交额 ]
+
+  - name: 佣金收入
+    description: 统计期内 sum(buy_rake+sell_rake)。
+    relevant_columns:
+      - dwd_cust_tran_d.buy_rake
+      - dwd_cust_tran_d.sell_rake
+    alias: [ 佣金, 手续费收入 ]
+
+  - name: 资金净流入
+    description: 统计期内资金转入合计减资金转出合计，即 sum(cash_in+tran_in+assign_in-cash_out-tran_out-assign_out)。
+    relevant_columns:
+      - dws_cust_fin_d.cash_in
+      - dws_cust_fin_d.cash_out
+      - dws_cust_fin_d.tran_in
+      - dws_cust_fin_d.tran_out
+      - dws_cust_fin_d.assign_in
+      - dws_cust_fin_d.assign_out
+    alias: [ 净流入, 净转入, 资金净转入 ]
+
+  - name: 期间总资产损益
+    description: 期末客户总资产减期初客户总资产减期间资金净流入。资产均按 nm_tot_aset+fc_pur_aset，净流入按转入合计减转出合计。2026年Q1期初使用数据最早快照20260101，期末使用20260331。
+    relevant_columns:
+      - dws_cust_aset_d.nm_tot_aset
+      - dws_cust_aset_d.fc_pur_aset
+      - dws_cust_fin_d.cash_in
+      - dws_cust_fin_d.cash_out
+      - dws_cust_fin_d.tran_in
+      - dws_cust_fin_d.tran_out
+      - dws_cust_fin_d.assign_in
+      - dws_cust_fin_d.assign_out
+    alias: [ 盈亏, 投资盈亏, 资产损益 ]
+
+  - name: 活跃交易客户数
+    description: 指定统计期内存在买入或卖出行为的去重客户数，使用 count(distinct pty_id)，条件为 buy_cnt>0 或 sell_cnt>0。
+    relevant_columns:
+      - dwd_cust_tran_d.data_dt
+      - dwd_cust_tran_d.pty_id
+      - dwd_cust_tran_d.buy_cnt
+      - dwd_cust_tran_d.sell_cnt
+    alias: [ 活跃客户数, 交易客户数, 有交易客户数 ]
+
+  - name: 持仓客户数
+    description: 指定 data_dt 和条件下持有产品的去重客户数，使用 count(distinct pty_id)。
+    relevant_columns:
+      - dwd_cust_hold_d.data_dt
+      - dwd_cust_hold_d.pty_id
+    alias: [ 持有客户数, 产品持有人数 ]

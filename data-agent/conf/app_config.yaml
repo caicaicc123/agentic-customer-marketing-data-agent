@@ -1,0 +1,87 @@
+logging:
+  file:
+    enable: true
+    level: INFO
+    path: logs
+    rotation: "10 MB"
+    retention: "7 days"
+  console:
+    enable: true
+    level: INFO
+
+db_meta:
+  host: localhost
+  port: 3306
+  user: ${oc.env:MYSQL_USER,'atguigu'}
+  password: ${oc.env:MYSQL_PASSWORD,''}
+  database: meta
+
+db_dw:
+  host: localhost
+  port: 3306
+  user: ${oc.env:MYSQL_USER,'atguigu'}
+  password: ${oc.env:MYSQL_PASSWORD,''}
+  database: dw
+
+qdrant:
+  host: localhost
+  port: 6333
+  grpc_port: 6334
+  embedding_size: 1024
+  column_collection: agentic_data_agent_column
+  metric_collection: agentic_data_agent_metric
+
+embedding:
+  host: localhost
+  port: 8081
+  model: BAAI/bge-large-zh-v1.5
+
+
+es:
+  host: localhost
+  port: 9200
+  index_name: agentic_data_agent
+
+
+llm:
+  active_profile: ${oc.env:LLM_PROFILE,'local_qwen_3b'}
+  profiles:
+    local_qwen_3b:
+      provider: openai
+      model_name: qwen2.5-coder-3b
+      api_key: ${oc.env:LOCAL_LLM_API_KEY,'local'}
+      base_url: ${oc.env:LOCAL_LLM_BASE_URL,'http://127.0.0.1:11434/v1'}
+      temperature: 0
+      timeout_seconds: 600
+      max_retries: 0
+      max_tokens: 768
+      expand_keywords: false
+      include_examples: false
+    local_qwen_7b:
+      provider: openai
+      model_name: qwen2.5-coder-7b
+      api_key: ${oc.env:LOCAL_LLM_API_KEY,'local'}
+      base_url: ${oc.env:LOCAL_LLM_BASE_URL,'http://127.0.0.1:11434/v1'}
+      temperature: 0
+      timeout_seconds: 600
+      max_retries: 0
+      max_tokens: 768
+      expand_keywords: false
+      include_examples: false
+    server_model:
+      provider: openai
+      model_name: ${oc.env:SERVER_LLM_MODEL,'Qwen2.5-Coder-14B-Instruct'}
+      api_key: ${oc.env:SERVER_LLM_API_KEY,'internal'}
+      base_url: ${oc.env:SERVER_LLM_BASE_URL,'http://127.0.0.1:8001/v1'}
+      temperature: 0
+      timeout_seconds: 300
+      max_retries: 2
+      max_tokens: 4096
+      expand_keywords: true
+      include_examples: true
+      enable_thinking: false
+
+query:
+  max_rows: 1000
+  max_correction_attempts: 2
+  timeout_ms: 30000

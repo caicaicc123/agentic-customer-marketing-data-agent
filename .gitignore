@@ -1,0 +1,57 @@
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+*.pid
+
+# Python
+**/.venv/
+**/venv/
+**/__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Frontend
+**/node_modules/
+**/dist/
+**/dist-ssr/
+*.local
+
+# Editors and OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Logs and generated artifacts
+**/logs/
+**/output/
+**/build/
+*.log
+*.tmp
+*.bak
+
+# Model weights and large archives
+*.gguf
+*.safetensors
+*.bin
+*.pt
+*.pth
+*.onnx
+*.zip
+**/docker/embedding/bge-large-zh-v1.5/
+
+# Local data and backups
+**/docker/mysql_data/
+**/data/
+**/datasets/
+
+# Legacy configuration kept only for local reference
+data-agent/conf/meta_config.retail.yaml
+data-agent/app/config/app_config.yaml
+data-agent/docker/mysql/
